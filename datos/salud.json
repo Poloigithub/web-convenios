@@ -1,7 +1,7 @@
 {
  "BOP-A": {
   "desde": "2026-12-20",
-  "fallos": 2,
+  "fallos": 3,
   "motivo": "falló al recoger — <urlopen error timed out>"
  }
 }
