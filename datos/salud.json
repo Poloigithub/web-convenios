@@ -1,7 +1,17 @@
 {
+ "BOE": {
+  "desde": "2026-12-27",
+  "fallos": 1,
+  "motivo": "falló al recoger — ningún día accesible (11 intentos)"
+ },
  "BOP-A": {
   "desde": "2026-12-20",
-  "fallos": 7,
+  "fallos": 8,
+  "motivo": "falló al recoger — <urlopen error timed out>"
+ },
+ "BOP-CS": {
+  "desde": "2026-12-27",
+  "fallos": 1,
   "motivo": "falló al recoger — <urlopen error timed out>"
  }
 }
