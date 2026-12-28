@@ -20,8 +20,10 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime
 
-from ..comun import TIMEOUT, USER_AGENT, Recuento, log, registro
+from ..comun import (TIMEOUT, USER_AGENT, Recuento, log, registro,
+                     reintentar)
 
+ESPERA = 90          # el servicio devuelve la base entera (~400 KB)
 WS = ("https://sede.diputacionalicante.es/wp-content/themes/generatepress/"
       "../Desarrollo-Diputacion/webservices/wseConsultaAjax.php")
 RE_NUM_BOLETIN = re.compile(r"/\d{4}/\d{2}/\d{2}_(\d+)/")
@@ -39,9 +41,17 @@ def rango(inicio: date, fin: date,
         "param": "<parametros><tipo></tipo><entidad></entidad></parametros>",
         "usuario": "-",
     })
+    # Por reintentar(), como las demás fuentes. Era la única que llamaba
+    # a urlopen a pelo: un solo tropiezo de red la dejaba fuera de la
+    # pasada entera, sin segunda oportunidad. Estuvo 8 días seguidos
+    # fallando por esto mientras el servicio respondía bien.
     req = urllib.request.Request(f"{WS}?{q}", headers={"User-Agent": USER_AGENT})
-    datos = json.loads(urllib.request.urlopen(req, timeout=60)
-                       .read().decode("utf-8", "replace"))
+
+    def pedir():
+        with urllib.request.urlopen(req, timeout=ESPERA) as r:
+            return r.read().decode("utf-8", "replace")
+
+    datos = json.loads(reintentar(pedir, "BOP-A"))
     if "convenios" not in datos:
         raise RuntimeError(f"BOP-A: respuesta inesperada: {str(datos)[:120]}")
 
@@ -97,9 +107,11 @@ def ultimo() -> dict | None:
         })
         req = urllib.request.Request(f"{WS}?{q}",
                                      headers={"User-Agent": USER_AGENT})
+        def pedir():
+            with urllib.request.urlopen(req, timeout=ESPERA) as r:
+                return r.read().decode("utf-8", "replace")
         try:
-            datos = json.loads(urllib.request.urlopen(req, timeout=30)
-                               .read().decode("utf-8", "replace"))
+            datos = json.loads(reintentar(pedir, "BOP-A último"))
         except Exception:
             continue
         for reg in ((datos.get("boletin") or {}).get("boletin") or [{}])[0].get("registro", []):
