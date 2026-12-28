@@ -23,7 +23,8 @@ from datetime import date, datetime
 from ..comun import (TIMEOUT, USER_AGENT, Recuento, log, registro,
                      reintentar)
 
-ESPERA = 90          # el servicio devuelve la base entera (~400 KB)
+ESPERA = 60          # recogida: el servicio devuelve la base entera (~400 KB)
+ESPERA_CANARIO = 15  # canario: tiene que decir rápido si el portal responde
 WS = ("https://sede.diputacionalicante.es/wp-content/themes/generatepress/"
       "../Desarrollo-Diputacion/webservices/wseConsultaAjax.php")
 RE_NUM_BOLETIN = re.compile(r"/\d{4}/\d{2}/\d{2}_(\d+)/")
@@ -107,11 +108,13 @@ def ultimo() -> dict | None:
         })
         req = urllib.request.Request(f"{WS}?{q}",
                                      headers={"User-Agent": USER_AGENT})
-        def pedir():
-            with urllib.request.urlopen(req, timeout=ESPERA) as r:
-                return r.read().decode("utf-8", "replace")
+        # Sin reintentar() a propósito: esto recorre hasta 6 días y, con
+        # tres intentos y esperas largas en cada uno, una caída del portal
+        # colgaba la pasada media hora. El canario solo tiene que decir si
+        # el portal responde; de insistir ya se encarga la recogida.
         try:
-            datos = json.loads(reintentar(pedir, "BOP-A último"))
+            with urllib.request.urlopen(req, timeout=ESPERA_CANARIO) as r:
+                datos = json.loads(r.read().decode("utf-8", "replace"))
         except Exception:
             continue
         for reg in ((datos.get("boletin") or {}).get("boletin") or [{}])[0].get("registro", []):
