@@ -2,133 +2,106 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Convenios colectivos — diarios oficiales</title>
-<meta name="description" content="Buscador de convenios colectivos y acuerdos laborales publicados en el BOE, DOGV, BOP de Castelló, València y Alicante y BORM de Murcia. Actualizado a diario.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convenios en los diarios oficiales</title>
+<meta name="description" content="Buscador de convenios colectivos y acuerdos laborales publicados en el BOE, el DOGV, los BOP de Castelló, València i Alacant i el BORM. Se actualiza cada día.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="estilos.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23F5F3ED'/><rect x='18' y='20' width='64' height='12' fill='%236E56CF'/><rect x='18' y='44' width='44' height='12' fill='%2318181B'/><rect x='18' y='68' width='56' height='12' fill='%23D96B38'/></svg>">
 <script>
-  /* Antes de pintar nada: si hay una elección guardada, aplicarla ya.
-     Si esto fuera al final, la página parpadearía con el tema contrario. */
+  /* Antes de pintar: si hay tema elegido, aplicarlo ya. Si fuera al
+     final, la página parpadearía con el contrario. */
   try {
     var t = localStorage.getItem("tema");
     if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
   } catch (e) {}
 </script>
 </head>
-<body class="min-h-screen bg-ctp-mantle text-ctp-text">
+<body>
+<main>
 
-<header class="bg-ctp-red">
-  <div class="mx-auto flex max-w-3xl items-start justify-between gap-3 px-4 py-5">
-    <div>
-      <h1 class="text-xl font-bold text-ctp-base sm:text-2xl">📋 Convenios en los diarios oficiales</h1>
-      <p class="mt-0.5 text-sm text-ctp-crust" id="meta">Cargando datos…</p>
+  <div class="tema">
+    <button id="tema" type="button">Ver en oscuro</button>
+  </div>
+
+  <header class="portada">
+    <p class="ante">Convenios // Seis diarios oficiales</p>
+    <h1>Todos los convenios colectivos publicados, en un solo buscador</h1>
+    <p class="sub">Lo que se publica cada día en el BOE, el DOGV, los boletines
+       provinciales de Castelló, València i Alacant, y el BORM de Múrcia:
+       convenios, revisiones y tablas salariales, calendarios laborales,
+       planes de igualdad y ERTEs.</p>
+    <ul class="cifras">
+      <li><b id="c-total">—</b>convenios y acuerdos laborales recogidos</li>
+      <li><b>6</b>diarios oficiales vigilados cada día</li>
+      <li><b id="c-fecha">—</b>última actualización</li>
+    </ul>
+    <div class="firma">
+      <span>poloi.substack.com</span>
+      <span>Bluesky <b>@poloi</b></span>
+      <span>X <b>@polo__i</b></span>
     </div>
-    <div class="flex shrink-0 items-center gap-2">
-      <a href="#pie"
-         class="hidden rounded-lg border border-ctp-base px-2.5 py-1.5 text-sm font-semibold text-ctp-base
-                hover:bg-ctp-base hover:text-ctp-red focus:outline-none focus:ring-2 focus:ring-ctp-base sm:block">
-        Diarios ↓
-      </a>
-      <button id="tema" type="button"
-              class="rounded-lg border border-ctp-base px-2.5 py-1.5 text-lg leading-none text-ctp-base
-                     hover:bg-ctp-base hover:text-ctp-red focus:outline-none focus:ring-2 focus:ring-ctp-base">
-        <span id="tema-icono" aria-hidden="true">🌙</span>
+  </header>
+
+  <section class="busca" aria-label="Buscador">
+    <label for="q" class="sr">Buscar convenios</label>
+    <input id="q" type="search" autocomplete="off"
+           placeholder="Buscar sector, empresa, código…  ( / )">
+    <div class="barra">
+      <button id="abrir-filtros" type="button" aria-expanded="false" aria-controls="filtros">
+        Filtros<span id="num-filtros" hidden></span>
       </button>
+      <p id="recuento" aria-live="polite"></p>
     </div>
-  </div>
-</header>
+  </section>
 
-<main class="mx-auto max-w-3xl px-4 pb-6">
-
-  <!-- Buscador (fijo al hacer scroll) -->
-  <div class="sticky top-0 z-10 -mx-4 bg-ctp-mantle px-4 pb-2 pt-4">
-    <section aria-label="Buscador">
-      <label for="q" class="sr-only">Buscar convenios</label>
-      <input id="q" type="search" autocomplete="off"
-             placeholder="Buscar sector, empresa, código…  ( / )"
-             class="w-full rounded-xl border border-ctp-surface1 bg-ctp-base px-4 py-3 text-base text-ctp-text shadow-sm outline-none ring-ctp-red placeholder:text-ctp-overlay0 focus:ring-2">
-      <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <button id="abrir-filtros" type="button" aria-expanded="false" aria-controls="filtros"
-                class="rounded-lg border border-ctp-surface1 bg-ctp-base px-3 py-1.5 text-sm font-semibold shadow-sm hover:bg-ctp-crust focus:outline-none focus:ring-2 focus:ring-ctp-red">
-          Filtros <span id="num-filtros" class="ml-1 hidden rounded-full bg-ctp-red px-1.5 text-xs font-bold text-ctp-base"></span>
-        </button>
-        <p id="recuento" class="text-sm text-ctp-subtext0" aria-live="polite"></p>
-      </div>
-    </section>
-  </div>
-
-  <!-- Panel de filtros (plegado por defecto) -->
-  <div id="filtros" hidden class="mt-2 rounded-xl border border-ctp-surface0 bg-ctp-base p-4 shadow-sm">
-    <div class="grid gap-4 sm:grid-cols-2">
+  <div id="filtros" hidden>
+    <div class="campos">
       <div>
-        <label for="desde" class="mb-1 block text-sm font-semibold">Publicado desde</label>
-        <input id="desde" type="date"
-               class="w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 py-2 text-ctp-text outline-none ring-ctp-red focus:ring-2">
+        <label for="desde">Publicado desde</label>
+        <input id="desde" type="date">
       </div>
       <div>
-        <label for="hasta" class="mb-1 block text-sm font-semibold">Hasta</label>
-        <input id="hasta" type="date"
-               class="w-full rounded-lg border border-ctp-surface1 bg-ctp-base px-3 py-2 text-ctp-text outline-none ring-ctp-red focus:ring-2">
+        <label for="hasta">Hasta</label>
+        <input id="hasta" type="date">
       </div>
     </div>
-    <fieldset class="mt-4">
-      <legend class="mb-2 text-sm font-semibold">Diario oficial</legend>
-      <div id="fuentes" class="flex flex-wrap gap-2" role="group"></div>
+    <fieldset>
+      <legend>Diario oficial</legend>
+      <div id="fuentes" role="group"></div>
     </fieldset>
-    <div class="mt-4 text-right">
-      <button id="limpiar" type="button"
-              class="rounded-lg border border-ctp-surface1 px-3 py-1.5 text-sm hover:bg-ctp-crust focus:outline-none focus:ring-2 focus:ring-ctp-red">
-        Quitar todos los filtros
-      </button>
-    </div>
+    <p class="limpia"><button id="limpiar" type="button">Quitar todos los filtros</button></p>
   </div>
 
-  <!-- Resultados -->
-  <section aria-label="Resultados" class="mt-3">
+  <section aria-label="Resultados">
     <div id="lista"></div>
-    <div id="vacio" class="hidden rounded-xl bg-ctp-base p-8 text-center shadow-sm" role="status">
-      <p class="text-ctp-subtext0">No hay resultados con estos filtros.</p>
-      <button id="limpiar-vacio" type="button"
-              class="mt-3 rounded-lg bg-ctp-red px-4 py-2 text-sm font-semibold text-ctp-base hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ctp-red focus:ring-offset-2 focus:ring-offset-ctp-mantle">
-        Quitar los filtros
-      </button>
+    <div id="vacio" class="vacio" hidden role="status">
+      <p>No hay resultados con estos filtros.</p>
+      <p class="limpia"><button id="limpiar-vacio" type="button">Quitar los filtros</button></p>
     </div>
-    <div class="mt-6 text-center">
-      <button id="mas" type="button"
-              class="hidden rounded-lg bg-ctp-red px-6 py-2.5 font-semibold text-ctp-base shadow-sm hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ctp-red focus:ring-offset-2 focus:ring-offset-ctp-mantle">
-        Mostrar más
-      </button>
-    </div>
+    <p class="mas"><button id="mas" type="button" hidden>Mostrar más</button></p>
   </section>
 </main>
 
-<footer id="pie" class="mt-8 scroll-mt-4 border-t border-ctp-surface0 bg-ctp-base py-8 text-sm">
-  <div class="mx-auto max-w-3xl space-y-6 px-4">
+<footer>
+  <section aria-label="Diarios oficiales">
+    <h2>Diarios que se vigilan</h2>
+    <ul id="diarios"></ul>
+  </section>
 
-    <section aria-label="Diarios oficiales">
-      <h2 class="mb-3 font-bold text-ctp-subtext1">Diarios oficiales que se vigilan</h2>
-      <ul id="diarios" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <!-- lo rellena app.js con enlace + último número publicado -->
-      </ul>
-    </section>
+  <div class="notas">
+    <p>Cada día se recogen de los sumarios públicos los convenios colectivos,
+       revisiones y tablas salariales, calendarios laborales, planes de igualdad
+       y ERTEs. Los enlaces llevan siempre al documento original.</p>
+    <p>El código de convenio se muestra cuando el título lo incluye.</p>
+    <p id="estado-fuentes"></p>
+  </div>
 
-    <div class="space-y-2 text-ctp-subtext0">
-      <p>Cada día se recogen de los sumarios públicos los convenios colectivos,
-         revisiones y tablas salariales, calendarios laborales, planes de igualdad
-         y ERTEs. Los enlaces llevan siempre al documento original.</p>
-      <p>El código de convenio se muestra cuando el título lo incluye.</p>
-      <p id="estado-fuentes"></p>
-    </div>
-
-    <p class="border-t border-ctp-surface0 pt-4 text-ctp-subtext0">
-      Creado por
-      <a href="https://bsky.app/profile/poloi.eurosky.social" target="_blank" rel="noopener"
-         class="font-semibold text-ctp-red underline decoration-ctp-surface1 underline-offset-2 hover:decoration-ctp-red">@poloi.eurosky.social</a>
-      utilizando Claude Code.
-      <a href="https://github.com/Poloigithub/web-convenios" target="_blank" rel="noopener"
-         class="font-semibold text-ctp-red underline decoration-ctp-surface1 underline-offset-2 hover:decoration-ctp-red">Código en GitHub ↗</a>
-    </p>
+  <div class="creditos firma">
+    <span>poloi.substack.com</span>
+    <span>Bluesky <b>@poloi</b></span>
+    <span>X <b>@polo__i</b></span>
+    <span><a href="https://github.com/Poloigithub/web-convenios" target="_blank" rel="noopener">Código en GitHub ↗</a></span>
   </div>
 </footer>
 

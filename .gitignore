@@ -2,7 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 _site/
-tailwindcss
 
 # Credenciales: NUNCA en el repositorio (van en Secrets de GitHub)
 config.env

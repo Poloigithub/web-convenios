@@ -1,49 +1,34 @@
 /* Buscador de convenios — JS vanilla, sin dependencias.
-   Carga datos/convenios.json (generado por el scraper) y filtra en cliente. */
+   Carga datos/convenios.json (lo genera el scraper) y filtra en cliente. */
 
 "use strict";
 
+/* Orden fijo de la paleta categórica del sistema: violeta, terracota,
+   azul, ocre, rosa, verde. Cada diario conserva su color en toda la
+   página. El nombre va SIEMPRE en tinta: el color vive en la marca de
+   al lado, nunca en el texto. */
 const FUENTES = {
-  "BOE":    { nombre: "BOE · Estatal",        url: "https://www.boe.es",
-              clase: "bg-ctp-blue text-ctp-base" },
-  "DOGV":   { nombre: "DOGV · C. Valenciana", url: "https://dogv.gva.es",
-              clase: "bg-ctp-peach text-ctp-base" },
-  "BOP-CS": { nombre: "BOP Castelló",         url: "https://bop.dipcas.es/PortalBOP/",
-              clase: "bg-ctp-green text-ctp-base" },
-  "BOP-V":  { nombre: "BOP València",         url: "https://bop.dival.es/bop/",
-              clase: "bg-ctp-teal text-ctp-base" },
-  "BOP-A":  { nombre: "BOP Alicante",         url: "https://sede.diputacionalicante.es/consultas-bop/",
-              clase: "bg-ctp-mauve text-ctp-base" },
-  "BORM":   { nombre: "BORM · Murcia",        url: "https://www.borm.es",
-              clase: "bg-ctp-maroon text-ctp-base" },
+  "BOP-CS": { nombre: "BOP Castelló",     color: "var(--d1)", url: "https://bop.dipcas.es/PortalBOP/" },
+  "BOP-V":  { nombre: "BOP València",     color: "var(--d2)", url: "https://bop.dival.es/bop/" },
+  "BOP-A":  { nombre: "BOP Alacant",      color: "var(--d3)", url: "https://sede.diputacionalicante.es/consultas-bop/" },
+  "DOGV":   { nombre: "DOGV",             color: "var(--d4)", url: "https://dogv.gva.es" },
+  "BORM":   { nombre: "BORM · Múrcia",    color: "var(--d5)", url: "https://www.borm.es" },
+  "BOE":    { nombre: "BOE · Estatal",    color: "var(--d6)", url: "https://www.boe.es" },
 };
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
                "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const PAGINA = 50;
 
 const $ = (id) => document.getElementById(id);
-let todos = [];          // todos los convenios
-let filtrados = [];      // resultado del filtro actual
-let visibles = 0;        // cuántos se muestran ya
-let mesPintado = "";     // último subtítulo de mes añadido a la lista
+let todos = [], filtrados = [], visibles = 0, mesPintado = "";
 const activas = new Set(Object.keys(FUENTES));
 
 /* ---------- utilidades ---------- */
 
-function fechaBonita(iso) {
-  if (!iso) return "";
-  const [a, m, d] = iso.split("-");
-  return `${d}/${m}/${a}`;
-}
-
-function mesLargo(iso) {
-  const [a, m] = iso.split("-");
-  return `${MESES[Number(m) - 1]} de ${a}`;
-}
-
-function normaliza(s) {
-  return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
+const cifra = (n) => n.toLocaleString("es-ES");          // 1.234 a la española
+const fechaBonita = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+const mesLargo = (iso) => `${MESES[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`;
+const normaliza = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 function esc(s) {
   const d = document.createElement("span");
@@ -62,10 +47,8 @@ function filtrosActivos() {
 }
 
 function aplicarFiltro() {
-  const q = normaliza($("q").value.trim());
-  const desde = $("desde").value;
-  const hasta = $("hasta").value;
-  const palabras = q.split(/\s+/).filter(Boolean);
+  const palabras = normaliza($("q").value.trim()).split(/\s+/).filter(Boolean);
+  const desde = $("desde").value, hasta = $("hasta").value;
 
   filtrados = todos.filter((c) => {
     if (!activas.has(c.fuente)) return false;
@@ -80,69 +63,45 @@ function aplicarFiltro() {
     return true;
   });
 
-  visibles = 0;
-  mesPintado = "";
-  $("lista").innerHTML = "";
+  visibles = 0; mesPintado = ""; $("lista").innerHTML = "";
   mostrarMas();
 
-  $("recuento").textContent =
-    `${filtrados.length.toLocaleString("es")} de ${todos.length.toLocaleString("es")}`;
-  $("vacio").classList.toggle("hidden", filtrados.length > 0);
+  $("recuento").textContent = `${cifra(filtrados.length)} de ${cifra(todos.length)}`;
+  $("vacio").hidden = filtrados.length > 0;
 
   const n = filtrosActivos();
   $("num-filtros").textContent = String(n);
-  $("num-filtros").classList.toggle("hidden", n === 0);
+  $("num-filtros").hidden = n === 0;
 }
 
 /* ---------- pintado ---------- */
 
 function esqueleto() {
   const frag = document.createDocumentFragment();
-  for (let i = 0; i < 4; i++) {
-    const div = document.createElement("div");
-    div.className = "mb-3 animate-pulse rounded-xl bg-ctp-base p-4 shadow-sm";
-    div.setAttribute("aria-hidden", "true");
-    div.innerHTML = `
-      <div class="flex justify-between">
-        <div class="h-5 w-28 rounded-full bg-ctp-surface0"></div>
-        <div class="h-4 w-20 rounded bg-ctp-surface0"></div>
-      </div>
-      <div class="mt-3 h-4 w-full rounded bg-ctp-surface0"></div>
-      <div class="mt-2 h-4 w-2/3 rounded bg-ctp-surface0"></div>`;
-    frag.appendChild(div);
+  for (let i = 0; i < 5; i++) {
+    const d = document.createElement("div");
+    d.className = "carga";
+    d.setAttribute("aria-hidden", "true");
+    d.innerHTML = '<i style="width:30%"></i><i style="width:92%"></i><i style="width:64%"></i>';
+    frag.appendChild(d);
   }
   $("lista").appendChild(frag);
 }
 
 function tarjeta(c) {
+  const f = FUENTES[c.fuente] || { nombre: c.fuente, color: "var(--ctx)" };
   const art = document.createElement("article");
-  art.className =
-    "rounded-xl bg-ctp-base p-4 shadow-sm ring-1 ring-ctp-surface0";
-
-  const f = FUENTES[c.fuente] || { nombre: c.fuente, clase: "bg-ctp-surface1 text-ctp-text" };
+  art.className = "conv";
   const codigo = c.codigo_convenio
-    ? `<span class="text-xs text-ctp-subtext0">Código
-         <code class="rounded bg-ctp-mantle px-1">${esc(c.codigo_convenio)}</code>
-       </span>`
-    : "<span></span>";
-
+    ? `<span class="codigo">Código ${esc(c.codigo_convenio)}</span>` : "";
   art.innerHTML = `
-    <div class="flex items-center justify-between gap-2">
-      <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ${f.clase}">${f.nombre}</span>
-      <time datetime="${c.fecha_publicacion}"
-            class="text-xs font-medium text-ctp-subtext0">
-        ${fechaBonita(c.fecha_publicacion)}
-      </time>
+    <div class="cab">
+      <span class="diario"><i class="marca" style="--c:${f.color}"></i>${esc(f.nombre)}</span>
+      <time class="fecha" datetime="${c.fecha_publicacion}">${fechaBonita(c.fecha_publicacion)}</time>
     </div>
-    <h3 class="mt-2 leading-snug">${esc(c.titulo)}</h3>
-    <div class="mt-3 flex items-center justify-between gap-2">
-      ${codigo}
-      <a href="${esc(c.url_pdf)}" target="_blank" rel="noopener"
-         class="shrink-0 rounded-lg bg-ctp-mantle px-3 py-1.5 text-sm font-semibold text-ctp-red
-                ring-1 ring-inset ring-ctp-surface0 hover:bg-ctp-crust
-                focus:outline-none focus:ring-2 focus:ring-ctp-red">
-        Mostrar PDF&nbsp;↗
-      </a>
+    <h3>${esc(c.titulo)}</h3>
+    <div class="pie">${codigo}
+      <a class="pdf" href="${esc(c.url_pdf)}" target="_blank" rel="noopener">Ver PDF ↗</a>
     </div>`;
   return art;
 }
@@ -154,22 +113,17 @@ function mostrarMas() {
     const mes = mesLargo(c.fecha_publicacion);
     if (mes !== mesPintado) {
       mesPintado = mes;
-      const h = document.createElement("h2");
-      h.className =
-        "mt-6 mb-2 text-sm font-bold uppercase tracking-wide text-ctp-subtext0 first:mt-0";
+      const h = document.createElement("p");
+      h.className = "mes";
       h.textContent = mes;
       frag.appendChild(h);
     }
-    const envoltorio = document.createElement("div");
-    envoltorio.className = "mb-3";
-    envoltorio.appendChild(tarjeta(c));
-    frag.appendChild(envoltorio);
+    frag.appendChild(tarjeta(c));
   }
   $("lista").appendChild(frag);
   visibles += trozo.length;
-  $("mas").classList.toggle("hidden", visibles >= filtrados.length);
-  $("mas").textContent =
-    `Mostrar más (${(filtrados.length - visibles).toLocaleString("es")} restantes)`;
+  $("mas").hidden = visibles >= filtrados.length;
+  $("mas").textContent = `Mostrar más (${cifra(filtrados.length - visibles)} restantes)`;
 }
 
 /* ---------- pie: diarios con su último boletín ---------- */
@@ -179,19 +133,13 @@ function pintarDiarios(ultimos) {
   cont.innerHTML = "";
   for (const [clave, f] of Object.entries(FUENTES)) {
     const u = ultimos?.[clave];
-    const detalle = u
-      ? `Último: nº ${esc(u.numero)} · ${fechaBonita(u.fecha)}`
-      : "Último número no disponible";
+    const detalle = u ? `nº ${esc(u.numero)} · ${fechaBonita(u.fecha)}` : "sin dato";
     const li = document.createElement("li");
     li.innerHTML = `
-      <a href="${f.url}" target="_blank" rel="noopener"
-         class="group flex items-center justify-between gap-3 rounded-lg border border-ctp-surface1 px-3 py-2
-                hover:border-ctp-red hover:bg-ctp-mantle focus:outline-none focus:ring-2 focus:ring-ctp-red">
-        <span>
-          <span class="font-semibold text-ctp-subtext1 group-hover:text-ctp-red">${f.nombre}</span>
-          <span class="block text-xs text-ctp-subtext0">${detalle}</span>
-        </span>
-        <span aria-hidden="true" class="text-ctp-overlay0 group-hover:text-ctp-red">↗</span>
+      <a href="${f.url}" target="_blank" rel="noopener">
+        <i class="marca" style="--c:${f.color}"></i>
+        <span class="nombre">${esc(f.nombre)}</span>
+        <span class="ult">${detalle}</span>
       </a>`;
     cont.appendChild(li);
   }
@@ -200,19 +148,12 @@ function pintarDiarios(ultimos) {
 /* ---------- tema claro / oscuro ---------- */
 
 const consultaOscuro = window.matchMedia("(prefers-color-scheme: dark)");
-
-function temaActual() {
-  return document.documentElement.dataset.theme ||
-         (consultaOscuro.matches ? "dark" : "light");
-}
+const temaActual = () => document.documentElement.dataset.theme ||
+                         (consultaOscuro.matches ? "dark" : "light");
 
 function pintarBotonTema() {
   const oscuro = temaActual() === "dark";
-  // El icono anuncia a dónde vas, no dónde estás.
-  $("tema-icono").textContent = oscuro ? "☀️" : "🌙";
-  $("tema").setAttribute(
-    "aria-label", oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
-  $("tema").title = oscuro ? "Modo claro" : "Modo oscuro";
+  $("tema").textContent = oscuro ? "Ver en claro" : "Ver en oscuro";
 }
 
 function prepararTema() {
@@ -220,31 +161,20 @@ function prepararTema() {
   $("tema").addEventListener("click", () => {
     const nuevo = temaActual() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nuevo;
-    try {
-      localStorage.setItem("tema", nuevo);
-    } catch (e) {
-      // Modo privado o almacenamiento bloqueado: el cambio vale para
-      // esta visita, simplemente no se recuerda.
-    }
+    try { localStorage.setItem("tema", nuevo); } catch (e) { /* modo privado */ }
     pintarBotonTema();
   });
-  // Si no se ha elegido nada, seguir al sistema cuando cambie.
   consultaOscuro.addEventListener("change", () => {
     if (!document.documentElement.dataset.theme) pintarBotonTema();
   });
 }
 
-/* ---------- filtros: panel y botones de fuente ---------- */
+/* ---------- filtros por diario ---------- */
 
 function estiloBoton(btn, clave, activa) {
   const f = FUENTES[clave];
-  btn.textContent = (activa ? "✓ " : "") + f.nombre;
   btn.setAttribute("aria-pressed", String(activa));
-  btn.className = "boton-fuente rounded-full px-3 py-1.5 text-sm font-semibold " +
-    "focus:outline-none focus:ring-2 focus:ring-ctp-red " +
-    (activa
-      ? f.clase
-      : "bg-ctp-base text-ctp-overlay0 ring-1 ring-inset ring-ctp-surface1");
+  btn.innerHTML = `<i class="marca" style="--c:${f.color}"></i>${esc(f.nombre)}`;
 }
 
 function pintarFuentes() {
@@ -256,7 +186,7 @@ function pintarFuentes() {
     estiloBoton(btn, clave, true);
     btn.addEventListener("click", () => {
       const activa = activas.has(clave);
-      if (activa && activas.size === 1) return;   // siempre una activa
+      if (activa && activas.size === 1) return;      // siempre una activa
       activa ? activas.delete(clave) : activas.add(clave);
       estiloBoton(btn, clave, !activa);
       aplicarFiltro();
@@ -283,13 +213,11 @@ async function arrancar() {
   esqueleto();
 
   $("abrir-filtros").addEventListener("click", () => {
-    const panel = $("filtros");
-    const abierto = !panel.hidden;
-    panel.hidden = abierto;
+    const abierto = !$("filtros").hidden;
+    $("filtros").hidden = abierto;
     $("abrir-filtros").setAttribute("aria-expanded", String(!abierto));
   });
 
-  // "/" enfoca el buscador desde cualquier punto de la página
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !/^(input|textarea|select)$/i.test(e.target.tagName)) {
       e.preventDefault();
@@ -299,30 +227,26 @@ async function arrancar() {
 
   let datos;
   try {
-    // Sin "no-store": así el navegador puede reaprovechar su copia y
-    // revalidarla con el ETag (respuesta 304, casi cero bytes) en vez de
-    // volver a bajarse el fichero entero en cada visita. Los datos
-    // cambian una vez al día; GitHub Pages los da con max-age=600.
-    const r = await fetch("datos/convenios.json");
-    datos = await r.json();
+    // Sin "no-store": el navegador revalida con el ETag (respuesta 304)
+    // en vez de bajarse el fichero entero en cada visita.
+    datos = await (await fetch("datos/convenios.json")).json();
   } catch {
     $("lista").innerHTML = "";
-    $("meta").textContent = "No se han podido cargar los datos.";
+    $("c-total").textContent = "—";
+    $("estado-fuentes").textContent = "No se han podido cargar los datos.";
     return;
   }
 
   todos = datos.items || [];
-  const gen = (datos.generado || "").slice(0, 10);
-  $("meta").textContent =
-    `${(datos.total || 0).toLocaleString("es")} convenios y acuerdos laborales · ` +
-    `actualizado el ${fechaBonita(gen)}`;
+  $("c-total").textContent = cifra(datos.total || 0);
+  $("c-fecha").textContent = fechaBonita((datos.generado || "").slice(0, 10));
   pintarDiarios(datos.ultimos);
 
   const conError = Object.entries(datos.estado || {})
     .filter(([, v]) => String(v).startsWith("error")).map(([k]) => k);
   if (conError.length) {
     $("estado-fuentes").textContent =
-      `⚠️ En la última actualización fallaron: ${conError.join(", ")}.`;
+      `En la última actualización fallaron: ${conError.join(", ")}.`;
   }
 
   let temporizador;
@@ -335,10 +259,6 @@ async function arrancar() {
   $("mas").addEventListener("click", mostrarMas);
   $("limpiar").addEventListener("click", quitarFiltros);
   $("limpiar-vacio").addEventListener("click", quitarFiltros);
-
-  // Nada de carga automática al llegar al final: con scroll infinito el
-  // pie (los diarios y su último boletín) se aleja cada vez que te
-  // acercas y no hay manera de llegar. Se amplía solo al pulsar.
 
   aplicarFiltro();
 }

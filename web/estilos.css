@@ -1,0 +1,131 @@
+/* Convenios en los diarios oficiales
+   Sistema «Polo · Sistema de gráficos»: fondo papel, tinta, violeta y
+   terracota, IBM Plex. Sin marcos, cajas ni sombras.
+
+   Cada token va dos veces: primero el valor plano y después el
+   light-dark(). Un navegador que no entienda light-dark() descarta esa
+   segunda línea y se queda con el tema papel, en vez de quedarse sin
+   colores. */
+
+:root{
+  color-scheme:light dark;
+  --bg:#F5F3ED;      --bg:light-dark(#F5F3ED,#131217);
+  --ink:#18181B;     --ink:light-dark(#18181B,#F4F4F5);
+  --ink2:#52504B;    --ink2:light-dark(#52504B,#B4B4BD);
+  --soft:#66645F;    --soft:light-dark(#66645F,#8E8E99);
+  --line:#DEDAD0;    --line:light-dark(#DEDAD0,#2E2D3A);
+  --ctx:#BAB6AC;     --ctx:light-dark(#BAB6AC,#5A5A66);
+  --brand:#6E56CF;   --brand:light-dark(#6E56CF,#A78BFA);
+  /* Orden fijo de la paleta categórica: cada diario conserva su color */
+  --d1:#6E56CF;      --d1:light-dark(#6E56CF,#786FCE);
+  --d2:#D96B38;      --d2:light-dark(#D96B38,#D37854);
+  --d3:#006B95;      --d3:light-dark(#006B95,#3487C4);
+  --d4:#B0801F;      --d4:light-dark(#B0801F,#C39324);
+  --d5:#8A3655;      --d5:light-dark(#8A3655,#9B446D);
+  --d6:#389B7C;      --d6:light-dark(#389B7C,#4AA782);
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);
+     font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main,footer{max-width:960px;margin:auto;padding-inline:max(20px,4vw)}
+h1,h2,h3,p,ul{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Controles ── */
+button{font:600 14px "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);
+       background:none;border:1px solid var(--ctx);border-radius:4px;
+       min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ── Portada ── */
+.ante{font:600 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.03em;
+      color:var(--brand);margin-bottom:12px}
+.portada{padding:clamp(28px,5vw,52px) 0 0}
+h1{font-size:clamp(32px,6.4vw,58px);line-height:1.04;letter-spacing:-.025em;
+   max-width:16em;text-wrap:balance;font-weight:700}
+.sub{color:var(--ink2);font-size:18px;line-height:1.45;margin-top:10px;max-width:46em}
+.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 22px;
+        margin:clamp(32px,5vw,56px) 0 32px;padding:0;list-style:none}
+.cifras li{border-top:2px solid var(--ink);padding-top:12px;color:var(--ink2);
+           font-size:15px;line-height:1.4}
+.cifras b{display:block;color:var(--ink);font-size:clamp(21px,2.9vw,27px);line-height:1.2;
+          margin-bottom:6px;white-space:nowrap;letter-spacing:-.02em}
+.cifras li:last-child{border-color:var(--brand)}
+.cifras li:last-child b{color:var(--brand)}
+.firma{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:var(--soft)}
+.firma b{color:var(--ink);font-weight:600}
+.firma>:first-child{margin-right:auto;color:var(--ink);font-weight:600}
+.tema{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+      justify-content:flex-end;padding-top:16px}
+@media(max-width:560px){.cifras{grid-template-columns:1fr 1fr}.firma>:first-child{flex-basis:100%}}
+
+/* ── Buscador ── */
+.busca{position:sticky;top:0;z-index:5;background:var(--bg);
+       padding:18px 0 12px;margin-top:clamp(32px,5vw,56px);
+       border-bottom:1px solid var(--line)}
+#q{width:100%;font:400 17px "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);
+   background:none;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;
+   padding:10px 2px;min-height:48px}
+#q::placeholder{color:var(--soft)}
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px}
+#recuento{margin-left:auto;font:400 14px var(--mono);color:var(--soft)}
+#num-filtros{font:600 12px var(--mono);background:var(--brand);color:var(--bg);
+             border-radius:4px;padding:1px 6px;margin-left:6px}
+
+#filtros{padding:20px 0 4px;border-bottom:1px solid var(--line)}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.campos label{display:block;font:600 13px/1.4 var(--mono);text-transform:uppercase;
+              letter-spacing:.03em;color:var(--soft);margin-bottom:6px}
+.campos input{width:100%;font:400 15px var(--mono);color:var(--ink);background:none;
+              border:1px solid var(--ctx);border-radius:4px;padding:10px;min-height:44px}
+fieldset{border:0;padding:0;margin:20px 0 0}
+legend{font:600 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.03em;
+       color:var(--soft);margin-bottom:10px;padding:0}
+#fuentes{display:flex;flex-wrap:wrap;gap:8px}
+#fuentes button{display:inline-flex;align-items:center;gap:9px;min-height:40px}
+#fuentes button[aria-pressed=false]{color:var(--soft);border-style:dashed}
+.marca{width:13px;height:13px;flex:none;background:var(--c,var(--ctx))}
+#fuentes button[aria-pressed=false] .marca{background:var(--ctx)}
+.limpia{margin:18px 0 20px;text-align:right}
+
+/* ── Resultados ── */
+.mes{scroll-margin-top:120px;font:600 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.03em;
+     color:var(--soft);margin:34px 0 4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.conv{padding:16px 0;border-bottom:1px solid var(--line)}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:7px}
+.diario{display:inline-flex;align-items:center;gap:9px;font:700 14px "IBM Plex Sans",sans-serif;color:var(--ink)}
+.fecha{font:400 13px var(--mono);color:var(--soft)}
+.conv h3{font-size:16px;line-height:1.45;font-weight:400;color:var(--ink);text-wrap:pretty}
+.pie{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:9px}
+.codigo{font:400 13px var(--mono);color:var(--soft)}
+.pdf{font:600 14px "IBM Plex Sans",sans-serif;color:var(--brand);text-decoration:none;
+     border-bottom:1.5px solid var(--brand);padding-bottom:1px}
+.pdf:hover{color:var(--ink);border-color:var(--ink)}
+.conv .pie .pdf{margin-left:auto}
+.vacio{padding:56px 0;color:var(--soft);text-align:center}
+.mas{margin:32px 0 8px;text-align:center}
+.carga{padding:16px 0;border-bottom:1px solid var(--line)}
+.carga i{display:block;height:11px;background:var(--line);margin-bottom:9px}
+
+/* ── Pie ── */
+footer{margin-top:clamp(48px,8vw,80px);padding-block:36px 44px;border-top:2px solid var(--ink)}
+footer h2{font:600 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.03em;
+          color:var(--soft);margin-bottom:14px}
+#diarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
+         gap:2px 32px;padding:0;list-style:none}
+#diarios a{display:flex;align-items:baseline;gap:10px;padding:9px 0;text-decoration:none;
+           border-bottom:1px solid var(--line)}
+#diarios a:hover .nombre{color:var(--brand)}
+#diarios .nombre{font-weight:600;color:var(--ink);white-space:nowrap}
+#diarios .ult{margin-left:auto;font:400 13px var(--mono);color:var(--soft);white-space:nowrap}
+.notas{margin-top:28px;color:var(--ink2);font-size:15px;line-height:1.6;max-width:52em}
+.notas p+p{margin-top:8px}
+.creditos{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}

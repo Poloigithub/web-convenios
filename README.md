@@ -34,7 +34,7 @@ scraper/            un módulo por fuente + actualizar.py (orquestador)
 datos/convenios.ndjson   el archivo de verdad, versionado (una línea por convenio)
 datos/convenios.sqlite   la BBDD, generada desde el ndjson (NO versionada)
 datos/convenios.json     exportación que consume la web (NO versionada)
-web/                index.html + app.js (vanilla) + tailwind.css
+web/                index.html + app.js (vanilla) + estilos.css
 .github/workflows/actualizar.yml   cron diario + build + deploy a Pages
 ```
 
@@ -54,8 +54,11 @@ De regalo: en el diff de cada commit se ve qué convenios entraron ese día.
 - La pasada diaria relee una **ventana de 10 días**, así se autorepara si un
   día falla el cron o una fuente. La BBDD ignora duplicados por id.
 - La web filtra y busca en cliente sobre el JSON: sin backend.
-- Paleta [Catppuccin](https://catppuccin.com/): Latte de día y Mocha en modo oscuro,
-  vía variables CSS (sin variantes `dark:` en las clases).
+- Diseño: sistema **«Polo · Sistema de gráficos»** (fondo papel, tinta, violeta
+  y terracota, IBM Plex). Sin marcos, cajas ni sombras: los convenios son filas
+  separadas por filete. Cada diario conserva su color de la paleta categórica, y
+  el color va siempre en una marca al lado, nunca en el texto.
+- CSS plano, sin compilar: el workflow solo copia `web/estilos.css`.
 
 ## Los datos
 

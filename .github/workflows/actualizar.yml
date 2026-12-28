@@ -87,14 +87,12 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Construir la web (Tailwind)
+      # La hoja de estilo es CSS plano del sistema «Polo · Sistema de
+      # gráficos»: no hay nada que compilar, solo copiar.
+      - name: Construir la web
         run: |
-          curl -sL -o tailwindcss \
-            https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.17/tailwindcss-linux-x64
-          chmod +x tailwindcss
           mkdir -p _site/datos
-          ./tailwindcss -i web/tailwind.css -o _site/estilos.css --minify
-          cp web/index.html web/app.js _site/
+          cp web/index.html web/app.js web/estilos.css _site/
           cp datos/convenios.json _site/datos/
           # La BBDD no se versiona, pero sí se publica para descargarla.
           cp datos/convenios.sqlite _site/datos/
