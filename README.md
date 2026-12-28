@@ -164,6 +164,25 @@ TELEGRAM_TOKEN=... TELEGRAM_CHAT_ID=... python3 -m scraper.actualizar --probar-a
 
 Y para una pasada normal sin avisar: `--sin-aviso`.
 
+## Alicante se recoge desde fuera
+
+Desde el **20 de diciembre de 2026** el portal de la Diputación de Alicante
+no responde a las IPs desde las que corre GitHub Actions (Azure, EE. UU.):
+no rechaza la conexión, la deja morir. Desde una IP española contesta en
+menos de un segundo. No cambió nada por nuestra parte, y en el plan
+gratuito no se puede elegir la región del runner.
+
+La vuelta: un flujo de **n8n** en casa baja el dato cada día a las 6:00 y
+deja una copia en `datos/alicante-crudo.ndjson` (el flujo está fuera de
+este repositorio). El scraper intenta siempre el webservice en directo y
+solo tira de la copia cuando falla, así que el día que lo desbloqueen
+vuelve al directo sin tocar nada.
+
+La copia va **sin filtrar**, un registro por línea: el criterio de qué es
+un convenio vive solo en `scraper/comun.py`, para no tener dos
+implementaciones. Si la copia lleva más de 3 días sin refrescarse, la
+alarma lo dice.
+
 ## Límites conocidos
 
 - **BOP Castelló** solo expone los ~30 últimos boletines (unas 10 semanas):

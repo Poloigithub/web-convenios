@@ -18,7 +18,8 @@ import json
 import re
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from ..comun import (TIMEOUT, USER_AGENT, Recuento, log, registro,
                      reintentar)
@@ -29,34 +30,85 @@ WS = ("https://sede.diputacionalicante.es/wp-content/themes/generatepress/"
       "../Desarrollo-Diputacion/webservices/wseConsultaAjax.php")
 RE_NUM_BOLETIN = re.compile(r"/\d{4}/\d{2}/\d{2}_(\d+)/")
 
+# Copia que deja n8n en el repositorio. Desde el 20 de diciembre de 2026
+# el portal no responde a las IPs desde las que corre GitHub Actions
+# (Azure, EE. UU.): no rechaza la conexión, la deja morir. Desde una IP
+# española contesta en menos de un segundo, así que n8n baja el dato en
+# casa y lo deja aquí. Si algún día lo desbloquean, el directo vuelve a
+# ganar solo: esta copia es el plan B, no el camino principal.
+COPIA = Path(__file__).resolve().parents[2] / "datos" / "alicante-crudo.ndjson"
+DIAS_COPIA = 3       # más vieja que esto, la alarma lo dice
+
 
 def _campo(reg: dict, clave: str) -> str:
     v = reg.get(clave) or [""]
     return str(v[0]).strip() if isinstance(v, list) else str(v).strip()
 
 
-def rango(inicio: date, fin: date,
-          cuenta: Recuento | None = None) -> list[dict]:
+def _del_servicio() -> list[dict] | None:
+    """Los registros del webservice. None si no se puede llegar."""
     q = urllib.parse.urlencode({
         "nemo": "BOP_COV",
         "param": "<parametros><tipo></tipo><entidad></entidad></parametros>",
         "usuario": "-",
     })
-    # Por reintentar(), como las demás fuentes. Era la única que llamaba
-    # a urlopen a pelo: un solo tropiezo de red la dejaba fuera de la
-    # pasada entera, sin segunda oportunidad. Estuvo 8 días seguidos
-    # fallando por esto mientras el servicio respondía bien.
+    # Por reintentar(), como las demás fuentes: un tropiezo de red no
+    # debe dejar la fuente fuera de la pasada entera.
     req = urllib.request.Request(f"{WS}?{q}", headers={"User-Agent": USER_AGENT})
 
     def pedir():
         with urllib.request.urlopen(req, timeout=ESPERA) as r:
             return r.read().decode("utf-8", "replace")
 
-    datos = json.loads(reintentar(pedir, "BOP-A"))
+    try:
+        datos = json.loads(reintentar(pedir, "BOP-A"))
+    except Exception as e:
+        log.info("BOP-A: el webservice no responde (%s); tiro de la copia",
+                 str(e)[:60])
+        return None
     if "convenios" not in datos:
         raise RuntimeError(f"BOP-A: respuesta inesperada: {str(datos)[:120]}")
+    return datos["convenios"]["registro"]
 
-    todos = datos["convenios"]["registro"]
+
+def _de_la_copia() -> list[dict]:
+    """Los registros de la copia que deja n8n, y su antigüedad.
+
+    La primera línea es la marca de cuándo se copió; el resto, un
+    registro por línea tal y como los da el webservice, sin filtrar:
+    así el criterio de qué es un convenio vive en un solo sitio.
+    """
+    if not COPIA.exists():
+        raise RuntimeError(
+            "BOP-A: el webservice no responde y no hay copia en "
+            f"{COPIA.name} (la deja n8n)")
+
+    lineas = [l for l in COPIA.read_text("utf-8").splitlines() if l.strip()]
+    if not lineas:
+        raise RuntimeError(f"BOP-A: la copia {COPIA.name} está vacía")
+
+    cabecera = json.loads(lineas[0])
+    copiado = str(cabecera.get("copiado") or "")[:10]
+    registros = [json.loads(l) for l in lineas[1:]]
+
+    try:
+        atraso = (date.today() - date.fromisoformat(copiado)).days
+    except ValueError:
+        raise RuntimeError(f"BOP-A: la copia no dice cuándo se hizo") from None
+    if atraso > DIAS_COPIA:
+        raise RuntimeError(
+            f"el webservice no responde y la copia que deja n8n lleva "
+            f"{atraso} días sin refrescarse (del {copiado})")
+
+    log.info("BOP-A: desde la copia del %s (%d registros)", copiado, len(registros))
+    return registros
+
+
+def rango(inicio: date, fin: date,
+          cuenta: Recuento | None = None) -> list[dict]:
+    todos = _del_servicio()
+    if todos is None:
+        todos = _de_la_copia()
     # Aquí no hay boletines: el webservice devuelve la base entera de
     # convenios. Que conteste con cero registros ya es la señal de rotura.
     if cuenta:
