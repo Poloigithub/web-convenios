@@ -51,7 +51,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .portada{padding:clamp(28px,5vw,52px) 0 0}
 h1{font-size:clamp(32px,6.4vw,58px);line-height:1.04;letter-spacing:-.025em;
    max-width:16em;text-wrap:balance;font-weight:700}
-.sub{color:var(--ink2);font-size:18px;line-height:1.45;margin-top:10px;max-width:46em}
+.sub{color:var(--ink2);font-size:16px;line-height:1.55;margin-top:12px;max-width:44em}
 .cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 22px;
         margin:clamp(32px,5vw,56px) 0 32px;padding:0;list-style:none}
 .cifras li{border-top:2px solid var(--ink);padding-top:12px;color:var(--ink2);
